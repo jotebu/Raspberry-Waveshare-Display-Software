@@ -21,11 +21,11 @@ class ControlTests(unittest.TestCase):
         self.path = Path(tmp.name)/'host.json'
         self.path.write_text('{"extra":42,"display":{"vendor":"x"}}')
         self.enterContext(patch.object(control,'CONFIG',self.path))
-        self.enterContext(patch.object(control,'SPI',Path(tmp.name)/'missing'))
+        self.states = self.enterContext(patch.object(control,'service_states',return_value={control.UNIT:False}))
         self.restart = self.enterContext(patch.object(control,'restart'))
 
     def test_persistence_without_dashboard_or_spi(self):
-        self.assertFalse(control.present())
+        self.assertNotIn('available',control.apply(dict(op='status')))
         values = dict(label='Büro', interval=12, percent=25, username='Anna', rotation=270, tiles=['username']*4)
         control.apply(dict(op='save', settings=values))
         cfg = load_config(self.path)
@@ -39,7 +39,7 @@ class ControlTests(unittest.TestCase):
         before = self.path.read_bytes()
         with patch.object(control.os,'replace',side_effect=OSError), self.assertRaises(OSError):
             control.apply(dict(op='save',settings=dict(label='B')))
-        with patch.object(control,'present',return_value=True):
+        with patch.object(control,'service_states',return_value={control.UNIT:True}):
             self.restart.side_effect=[OSError(),None]
             with self.assertRaises(ValueError):
                 control.apply(dict(op='save',settings=dict(percent=0)))

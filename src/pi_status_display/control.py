@@ -16,14 +16,7 @@ from .layout import draw_panel
 from .status import collect, service_states
 
 CONFIG = Path('/opt/pi-status-display/config/host.json')
-SPI = Path('/dev/spidev0.0')
 UNIT = 'pi-status-display.service'
-
-def present():
-    try:
-        return stat.S_ISCHR(SPI.lstat().st_mode)
-    except OSError:
-        return False
 
 def replace(data, info):
     with tempfile.NamedTemporaryFile(dir=CONFIG.parent, delete=False) as tmp:
@@ -67,7 +60,7 @@ def apply(command):
     if op == 'read':
         return dict(settings=values, linuxUser=linux_user())
     if op == 'status':
-        return dict(version=version('pi-status-display'), available=present(), displayService=service_states([UNIT])[UNIT],
+        return dict(version=version('pi-status-display'), displayService=service_states([UNIT])[UNIT],
                     monitored=service_states(values['services']))
     if op == 'services':
         choices = []
@@ -99,7 +92,7 @@ def apply(command):
         raise ValueError('Konfiguration zu groß')
     info = CONFIG.stat()
     replace(data, info)
-    if present():
+    if service_states([UNIT])[UNIT] is True:
         try:
             restart()
         except Exception:

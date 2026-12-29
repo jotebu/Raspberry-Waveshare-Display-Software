@@ -30,7 +30,7 @@ el('theme').value=localStorage.getItem('display-theme')||'auto'; theme(); el('th
 async function status() {
   const s=await api('status');
   el('version').textContent='v'+s.version;
-  el('status').textContent=(s.available?'SPI verfügbar':'SPI-Gerät /dev/spidev0.0 fehlt')+' · Anzeigedienst '+(s.displayService===true?'aktiv':s.displayService===false?'inaktiv':'unbekannt');
+  el('status').textContent='Anzeigedienst '+(s.displayService===true?'aktiv':s.displayService===false?'inaktiv':'unbekannt');
 }
 async function init() {
   const {settings:v,linuxUser}=await api('read');

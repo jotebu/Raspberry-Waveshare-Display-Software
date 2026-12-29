@@ -32,9 +32,9 @@ Der letzte Befehl aktiviert bei Bedarf SPI. Einen angezeigten Neustart manuell d
 
 ## Bedienung
 
-Die am Ende der Installation ausgegebene Adresse im Browser öffnen, z. B. `http://192.168.39.50:8080`. Der Kopf zeigt Version, SPI- und Dienststatus. Alle Teilnehmer mit Zugriff aus dem freigegebenen LAN dürfen Einstellungen ändern. Das Dashboard nur in vertrauenswürdigen Netzen bereitstellen. Keine Portweiterleitung oder öffentliche Reverse-Proxy-Freigabe einrichten.
+Die am Ende der Installation ausgegebene Adresse im Browser öffnen, z. B. `http://192.168.39.50:8080`. Der Kopf zeigt Version und Status des Anzeigedienstes. Alle Teilnehmer mit Zugriff aus dem freigegebenen LAN dürfen Einstellungen ändern. Das Dashboard nur in vertrauenswürdigen Netzen bereitstellen. Keine Portweiterleitung oder öffentliche Reverse-Proxy-Freigabe einrichten.
 
-Helligkeit (0–100 %, Vorgabe 80), Intervall (1–3600 s, Vorgabe 5) und Gerätename (bis 32 Zeichen, Vorgabe Hostname) einstellen. Der Schalter dreht das LCD von 90° auf 270°. Ein leerer Username verwendet den bei der Installation ermittelten Benutzer bzw. das erste reguläre Benutzerkonto mit Login-Shell. Die Vorschau zeigt den logischen Bildinhalt, die Drehung und Leuchtstärke wirken am Gerät. **Speichern und übernehmen** speichert die Werte dauerhaft und startet bei vorhandenem SPI ausschließlich den Anzeigedienst neu.
+Helligkeit (0–100 %, Vorgabe 80), Intervall (1–3600 s, Vorgabe 5) und Gerätename (bis 32 Zeichen, Vorgabe Hostname) einstellen. Der Schalter dreht das LCD von 90° auf 270°. Ein leerer Username verwendet den bei der Installation ermittelten Benutzer bzw. das erste reguläre Benutzerkonto mit Login-Shell. Die Vorschau zeigt den logischen Bildinhalt, die Drehung und Leuchtstärke wirken am Gerät. **Speichern und übernehmen** speichert die Werte dauerhaft und startet den laufenden Anzeigedienst neu.
 
 Jede der vier Auswahllisten entspricht einer Kachelposition. Inhalte können mehrfach vorkommen.
 

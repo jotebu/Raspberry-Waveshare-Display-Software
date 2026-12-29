@@ -22,12 +22,12 @@ def display_request(op, **fields):
 
 | op | Antwort / Wirkung |
 |---|---|
-| status | available (Zeichengerät /dev/spidev0.0), displayService (true/false/null), monitored (Name auf true/false/null), version |
+| status | displayService (true/false/null), monitored (Name auf true/false/null), version |
 | read | settings und linuxUser (automatisch ermittelter Benutzer) |
 | services | services als Vorschlagsliste von systemd-Units |
 | validate | prüft settings und liefert ok=true |
 | preview | optionalen Entwurf settings mit Ist-Werten rendern, png als Base64 |
-| save | settings atomar ergänzen, bei vorhandenem SPI Displaydienst neu starten, bei Fehler vorherige Datei zurückspielen; ok=true bei Erfolg |
+| save | settings atomar ergänzen, laufenden Displaydienst neu starten, bei Fehler vorherige Datei zurückspielen; ok=true bei Erfolg |
 
 `settings` ist ein partielles Objekt. Unterstützt sind label (1–32 Zeichen), percent (0–100), interval (1–3600 Sekunden), rotation (90/270), username (0–32 Zeichen), tiles (genau vier IDs), services (bis 16 Namen). Kachel-IDs in Leserichtung: ip, uptime, temperature, power als Vorgabe; außerdem username, hostname, cpu, ram, storage, service. Eine leere Dienstliste beendet die Überwachung. Ein optionaler Suffix `|Anzeigename` benennt den Dienst auf dem LCD. Beispiel: `display_request('save', settings={'percent': 60, 'rotation': 270})`. Änderungen unbekannter Felder sind über diese Schnittstelle gesperrt. Vorhandene zusätzliche Konfigurationsfelder bleiben beim Schreiben erhalten.
 
@@ -39,4 +39,4 @@ def display_request(op, **fields):
 | KNX-Alarmserver | knx-alarmserver.service |
 | Digitaler Bilderrahmen | picture-frame.service |
 
-Dienstnamen und Konten auf der jeweiligen Installation prüfen. Für die Systemdienste sind knx-alarmserver bzw. framebilder als Produktbenutzer vorgesehen. Das Optionsmenü nur bei entsprechender Produktberechtigung und `status.available == true` anzeigen. Der Geräteknoten kann auch bei abgezogenem Kabel bestehen. Überwachte Dienste lassen sich über die API ausschließlich abfragen.
+Dienstnamen und Konten auf der jeweiligen Installation prüfen. Für die Systemdienste sind knx-alarmserver bzw. framebilder als Produktbenutzer vorgesehen. Die Hauptanwendung entscheidet über die Sichtbarkeit ihres Menüs. Die Displaysoftware stellt keine Hardware-Anwesenheitsabfrage bereit. Überwachte Dienste lassen sich über die API ausschließlich abfragen.
