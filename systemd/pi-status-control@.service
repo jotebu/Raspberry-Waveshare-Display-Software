@@ -1,0 +1,16 @@
+# Arvelaro pi-status-display
+[Unit]
+Description=Lokale Displayanfrage
+[Service]
+ExecStart=/opt/pi-status-display/central-venv/bin/python -I -m pi_status_display.control
+EnvironmentFile=-/etc/default/pi-status-display
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+RuntimeMaxSec=110
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/opt/pi-status-display/config /run/pi-status-display
+PrivateTmp=yes
+UMask=0077

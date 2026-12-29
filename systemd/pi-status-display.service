@@ -1,15 +1,13 @@
+# Arvelaro pi-status-display
 [Unit]
 Description=Raspberry Pi LCD Statusanzeige
-After=network.target pihole-FTL.service
-
+ConditionPathExists=/dev/spidev0.0
+After=network.target
 [Service]
-Type=simple
-User=root
-WorkingDirectory=/opt/pi-status-display
-Environment=PYTHONPATH=/opt/pi-status-display/src
-ExecStart=/opt/pi-status-display/.venv/bin/pi-status-display --config /opt/pi-status-display/config/pihole.json --log-level INFO
-Restart=always
+Environment=GPIOZERO_PIN_FACTORY=lgpio
+EnvironmentFile=-/etc/default/pi-status-display
+ExecStart=/opt/pi-status-display/central-venv/bin/python -I -m pi_status_display.app --config /opt/pi-status-display/config/host.json
+Restart=on-failure
 RestartSec=5
-
 [Install]
 WantedBy=multi-user.target

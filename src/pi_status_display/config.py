@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import socket
+from .settings import layout
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Union
@@ -24,6 +26,8 @@ class AppConfig:
     refresh_seconds: float = 5.0
     show_cpu_ram: bool = True
     services: list[str] = field(default_factory=list)
+    tiles: list[str] = field(default_factory=lambda: layout({})['tiles'])
+    username: str = ''
     display: DisplayConfig = field(default_factory=DisplayConfig)
 
 
@@ -36,7 +40,7 @@ def load_config(path: Union[str, Path]) -> AppConfig:
 
     if not isinstance(raw, dict):
         raise ValueError("Konfiguration muss ein JSON-Objekt sein")
-    label = str(raw.get("host_label", "")).strip()
+    label = str(raw.get("host_label", socket.gethostname()[:32])).strip()
     if not label:
         raise ValueError("host_label darf nicht leer sein")
     refresh = float(raw.get("refresh_seconds", 5))
@@ -50,10 +54,7 @@ def load_config(path: Union[str, Path]) -> AppConfig:
     if not isinstance(display_raw, dict):
         raise ValueError("display muss ein JSON-Objekt sein")
     allowed = set(DisplayConfig.__dataclass_fields__)
-    unknown = set(display_raw) - allowed
-    if unknown:
-        raise ValueError(f"Unbekannte Display-Einstellung(en): {', '.join(sorted(unknown))}")
-    display = DisplayConfig(**display_raw)
+    display = DisplayConfig(**{k: v for k, v in display_raw.items() if k in allowed})
     if display.rotation not in (90, 270):
         raise ValueError("rotation muss für Querformat 90 oder 270 sein")
     if not 0.0 <= display.brightness <= 1.0:
@@ -67,4 +68,5 @@ def load_config(path: Union[str, Path]) -> AppConfig:
         show_cpu_ram=bool(raw.get("show_cpu_ram", True)),
         services=services,
         display=display,
+        tiles=layout(raw)['tiles'], username=layout(raw)['username'],
     )
