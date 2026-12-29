@@ -15,7 +15,8 @@ def linux_user():
     candidates = [entry.pw_name for entry in accounts if 1000 <= entry.pw_uid < 60000
                   and entry.pw_shell and not entry.pw_shell.endswith(('/nologin', '/false'))]
     preferred = os.environ.get('DISPLAY_OWNER', '')
-    return preferred if preferred in candidates else next(iter(candidates), '')
+    current = next((entry.pw_name for entry in accounts if entry.pw_uid == os.getuid()), '')
+    return next((name for name in (preferred, current, *candidates) if name in candidates), '')
 
 
 def layout(obj):

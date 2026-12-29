@@ -1,6 +1,20 @@
-# Arvelaro Raspberry-Pi-Statusanzeige
+# Arvelaro Linux-Statusanzeige
 
-Entwicklungsstand **1.1.0**. Die Anzeige läuft eigenständig auf Raspberry Pi OS. Dashboard und Produktintegrationen arbeiten lokal über dieselbe Schnittstelle. Für den laufenden Betrieb sind weder Konto noch Lizenz oder Internetzugang erforderlich. Der bisherige Hardwaretest auf Raspberry Pi 5 mit Trixie gilt für Version 1.0.0. [Bisherige Veröffentlichung](https://github.com/jotebu/Raspberry-Waveshare-Display-Software/releases/tag/v1.0.0)
+Entwicklungsstand **1.1.0**. Das Programm läuft auf Linux im eigenen Benutzerkonto. Es bringt ein eigenes deutschsprachiges LAN-Dashboard auf Port 8080 ohne Anmeldung mit. Für den laufenden Betrieb sind weder Konto noch Lizenz oder Internetzugang erforderlich. Der bisherige Hardwaretest auf Raspberry Pi 5 mit Trixie gilt für Version 1.0.0. [Bisherige Veröffentlichung](https://github.com/jotebu/Raspberry-Waveshare-Display-Software/releases/tag/v1.0.0)
+
+## Eigenständig auf Linux starten
+
+Voraussetzungen sind Linux, Python ab 3.9 mit venv, Pillow und die Schrift DejaVu Sans. Im Projektverzeichnis ausführen:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install .
+.venv/bin/arvelaro-display
+```
+
+Im Browser `http://<Linux-IP>:8080` öffnen. Dieser Start zeigt die Systemdaten des eigenen Rechners und die LCD-Vorschau. Er funktioniert ohne systemd und ohne weitere Anwendung. Die Einstellungen liegen unter `~/.config/arvelaro-display/host.json`. Mit Strg+C beenden und mit demselben Befehl wieder starten. Bei belegtem Port beispielsweise `--port 8081` verwenden. Auf Systemen ohne systemd ist die Liste der systemd-Dienste leer. Für die Offline-Installation können vorab bereitgestellte Python-Pakete und Schriftdateien verwendet werden.
+
+Für das physische LCD benötigt der Rechner einen Linux-SPI-Bus sowie GPIO-Ausgänge für DC, Reset und Hintergrundbeleuchtung. Außerhalb des Pi die tatsächlichen Chip- und Leitungsnummern des Boards ermitteln, in `display.gpio_chip`, `spi_bus`, `spi_device`, `dc_gpio`, `reset_gpio` und `backlight_gpio` eintragen und dem ausführenden Konto Zugriff auf die zugehörigen Geräteknoten geben. Die GPIO-Werte bezeichnen lokale Leitungsnummern des ausgewählten gpiochip. SPI-Pakete mit `.venv/bin/python -m pip install '.[spi]'` installieren und mit `.venv/bin/arvelaro-display --lcd` starten. Beim Pi mit Standardverdrahtung das Extra `.[raspberry]` verwenden und gpio_chip weglassen. Der folgende Anschlussplan gilt für den Pi.
 
 ## Hardware und Anschluss
 
@@ -17,7 +31,7 @@ Waveshare 1,9-Zoll-LCD, ST7789V2, SPI, 170 × 320 Pixel im Querformat. Den Pi vo
 | RST | GPIO27 | 13 |
 | BL | GPIO18 | 12 |
 
-## Installation über SSH
+## Optionaler Systemdienst auf Raspberry Pi OS
 
 Diese Befehle sind für einen freigegebenen Test-Pi mit Raspberry Pi OS Bookworm oder Trixie bestimmt. Für den Download und die Debian-Pakete wird Netzwerkzugriff benötigt. Im Terminal des Pi ausführen:
 
@@ -53,7 +67,7 @@ Jede der vier Auswahllisten entspricht einer Kachelposition. Inhalte können meh
 
 Die Standardreihenfolge ist IP-Adresse, Laufzeit, CPU-Temperatur, Power. CPU, RAM und Speicher erscheinen zusätzlich immer in der Fußzeile. Der erste Dienst steuert den Statuspunkt (grün aktiv, rot inaktiv, orange unbekannt). Die Liste bietet Systemdienste und erreichbare Benutzerdienste des vorgesehenen Kontos an. Manuell sind auch `process:NAME`, `container:NAME` und `user:BENUTZER:NAME.service` möglich. Ein leeres Dienstfeld beim Entfernen der Auswahl beendet die Überwachung.
 
-## Konfiguration und Integration
+## Konfiguration beim Betrieb als Systemdienst
 
 `/opt/pi-status-display/config/host.json` enthält die dauerhaften Einstellungen. Beispiel:
 

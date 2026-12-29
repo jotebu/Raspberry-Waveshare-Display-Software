@@ -1,6 +1,6 @@
 # Lokale Display-Schnittstelle für Produktintegrationen
 
-Der mit 1.1.0 eingeführte Unix-Stream-Socket liegt unter `/run/pi-status-display/control.sock` (root:pi-status-control, 0660). Das Produkt-Backend mit der Zusatzgruppe `pi-status-control` starten. Diese Gruppe darf Einstellungen für das ganze Gerät ändern. Die Hauptanwendung prüft vor jeder Aktion ihre eigenen Benutzerrechte. Browser erhalten keinen direkten Socketzugriff. Das Dashboard lässt sich unabhängig davon deaktivieren.
+Der mit 1.1.0 eingeführte Unix-Stream-Socket liegt unter `/run/pi-status-display/control.sock` (root:pi-status-control, 0660). Ein lokal autorisiertes Backend mit der Zusatzgruppe `pi-status-control` starten. Diese Gruppe darf Einstellungen für das ganze Gerät ändern. Die Hauptanwendung prüft vor jeder Aktion ihre eigenen Benutzerrechte. Browser erhalten keinen direkten Socketzugriff. Das Dashboard lässt sich unabhängig davon deaktivieren.
 
 Pro Verbindung genau ein UTF-8-JSON-Objekt mit abschließendem LF senden (maximal 8192 Bytes einschließlich LF), eine JSON-Zeile lesen, Verbindung schließen. Fehlerantworten enthalten `error` mit einer Meldung. Bei Nichterreichbarkeit Optionen ausblenden, Hauptanwendung weiterbetreiben. Beispiel:
 
@@ -31,12 +31,6 @@ def display_request(op, **fields):
 
 `settings` ist ein partielles Objekt. Unterstützt sind label (1–32 Zeichen), percent (0–100), interval (1–3600 Sekunden), rotation (90/270), username (0–32 Zeichen), tiles (genau vier IDs), services (bis 16 Namen). Kachel-IDs in Leserichtung: ip, uptime, temperature, power als Vorgabe; außerdem username, hostname, cpu, ram, storage, service. Eine leere Dienstliste beendet die Überwachung. Ein optionaler Suffix `|Anzeigename` benennt den Dienst auf dem LCD. Beispiel: `display_request('save', settings={'percent': 60, 'rotation': 270})`. Änderungen unbekannter Felder sind über diese Schnittstelle gesperrt. Vorhandene zusätzliche Konfigurationsfelder bleiben beim Schreiben erhalten.
 
-## Produktzuordnungen für die spätere Integration
+## Versionspflege
 
-| Produkt | Vorgesehener Eintrag in services |
-|---|---|
-| Lizenzserver | user:lizenzserver:lizenz-server.service |
-| KNX-Alarmserver | knx-alarmserver.service |
-| Digitaler Bilderrahmen | picture-frame.service |
-
-Dienstnamen und Konten auf der jeweiligen Installation prüfen. Für die Systemdienste sind knx-alarmserver bzw. framebilder als Produktbenutzer vorgesehen. Die Hauptanwendung entscheidet über die Sichtbarkeit ihres Menüs. Die Displaysoftware stellt keine Hardware-Anwesenheitsabfrage bereit. Überwachte Dienste lassen sich über die API ausschließlich abfragen.
+Eine Suite übernimmt bei der einmaligen Integration einen festgelegten Stand in ihre eigene Auslieferung. Aktualisierungen dieses Repositorys lösen dort weder Änderungen noch Installationen aus. Eine spätere Übernahme erfolgt ausschließlich auf ausdrücklichen Auftrag. Der eigenständige Start mit `arvelaro-display` verwendet keinen Socketdienst.

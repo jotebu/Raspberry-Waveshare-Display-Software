@@ -10,6 +10,7 @@ from typing import Union
 
 @dataclass(frozen=True)
 class DisplayConfig:
+    gpio_chip: Union[int, None] = None
     spi_bus: int = 0
     spi_device: int = 0
     spi_hz: int = 40_000_000

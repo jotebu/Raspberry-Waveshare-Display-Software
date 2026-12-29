@@ -18,8 +18,8 @@ from .status import collect, service_states
 CONFIG = Path('/opt/pi-status-display/config/host.json')
 UNIT = 'pi-status-display.service'
 
-def replace(data, info):
-    with tempfile.NamedTemporaryFile(dir=CONFIG.parent, delete=False) as tmp:
+def replace(data, info, target):
+    with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as tmp:
         path = Path(tmp.name)
         try:
             os.fchown(tmp.fileno(), info.st_uid, info.st_gid)
@@ -27,7 +27,7 @@ def replace(data, info):
             tmp.write(data)
             tmp.flush()
             os.fsync(tmp.fileno())
-            os.replace(path, CONFIG)
+            os.replace(path, target)
         finally:
             path.unlink(missing_ok=True)
 
@@ -46,7 +46,10 @@ def unique(items):
 
 
 
-def apply(command):
+def apply(command, config_path=None, worker_active=None, reload_worker=None):
+    path = CONFIG if config_path is None else config_path
+    active = worker_active or (lambda: service_states([UNIT])[UNIT])
+    reload_display = reload_worker or restart
     op = command.get('op')
     if set(command) - {'op', 'settings'} or op not in ('status', 'read', 'validate', 'save', 'preview', 'services'):
         raise ValueError('Unbekannte Anfrage')
@@ -54,20 +57,23 @@ def apply(command):
     check_patch(patch)
     if patch and op not in ('save', 'validate', 'preview'):
         raise ValueError('Unerwartete Einstellungen')
-    original = CONFIG.read_bytes()
+    original = path.read_bytes()
     obj = json.loads(original, object_pairs_hook=unique)
     values = settings(obj) | patch
     if op == 'read':
         return dict(settings=values, linuxUser=linux_user())
     if op == 'status':
-        return dict(version=version('pi-status-display'), displayService=service_states([UNIT])[UNIT],
+        return dict(version=version('pi-status-display'), displayService=active(),
                     monitored=service_states(values['services']))
     if op == 'services':
         choices = []
         owner = linux_user()
         for opts, prefix in [([], '')] + ([(['--user', '--machine='+owner+'@.host'], 'user:'+owner+':')] if owner else []):
-            result = subprocess.run(['systemctl', *opts, 'list-unit-files', '--type=service', '--no-legend',
-                                     '--no-pager'], capture_output=True, text=True, timeout=4)
+            try:
+                result = subprocess.run(['systemctl', *opts, 'list-unit-files', '--type=service', '--no-legend',
+                                         '--no-pager'], capture_output=True, text=True, timeout=4)
+            except (OSError, subprocess.SubprocessError):
+                continue
             choices.extend(prefix+line.split()[0] for line in result.stdout.splitlines()
                            if line.split() and line.split()[0].endswith('.service'))
         return dict(services=choices)
@@ -90,14 +96,14 @@ def apply(command):
     data = (json.dumps(obj, ensure_ascii=False, indent=2, allow_nan=False)+'\n').encode()
     if len(data) > 65536:
         raise ValueError('Konfiguration zu groß')
-    info = CONFIG.stat()
-    replace(data, info)
-    if service_states([UNIT])[UNIT] is True:
+    info = path.stat()
+    replace(data, info, path)
+    if active() is True:
         try:
-            restart()
+            reload_display()
         except Exception:
-            replace(original, info)
-            restart()
+            replace(original, info, path)
+            reload_display()
             raise ValueError('Übernahme fehlgeschlagen. Vorherige Einstellungen wiederhergestellt.')
     return dict(ok=True)
 

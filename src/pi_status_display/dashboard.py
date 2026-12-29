@@ -2,6 +2,7 @@ import ipaddress
 import json
 import os
 import socket
+import subprocess
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from .settings import check_patch
@@ -63,10 +64,10 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(msg, dict):
                 raise ValueError('JSON-Objekt erwartet')
             check_patch(msg.get('settings', {}))
-            result = request_control(msg)
+            result = getattr(self.server, 'control', request_control)(msg)
         except (ValueError, TypeError) as exc:
             result = dict(error=str(exc))
-        except OSError:
+        except (OSError, subprocess.SubprocessError):
             result = dict(error='Display-Schnittstelle nicht erreichbar')
         self.send_data(400 if 'error' in result else 200, 'application/json', json.dumps(result).encode())
 
