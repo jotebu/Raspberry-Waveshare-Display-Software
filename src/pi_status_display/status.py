@@ -197,11 +197,15 @@ def service_states(names: list[str]) -> Dict[str, Optional[bool]]:
             container_name = target.split(":", 1)[1]
             states[label] = _container_is_running(container_name) if container_name else None
             continue
+        command = ["systemctl"]
+        if target.startswith("user:"):
+            _, owner, target = target.split(":", 2)
+            command += ["--user", "--machine=" + owner + "@.host"]
         try:
             result = subprocess.run(
-                ["systemctl", "is-active", "--quiet", target], timeout=1.5, check=False
+                command + ["is-active", "--quiet", "--", target], timeout=1.5, check=False
             )
-            states[label] = result.returncode == 0
+            states[label] = {0: True, 3: False}.get(result.returncode)
         except (OSError, subprocess.SubprocessError):
             states[label] = None
     return states

@@ -1,0 +1,13 @@
+# Arvelaro pi-status-display
+[Unit]
+Description=Lokale Display-Schnittstelle
+[Socket]
+ListenStream=/run/pi-status-display/control.sock
+SocketMode=0660
+SocketGroup=pi-status-control
+DirectoryMode=0755
+Accept=yes
+MaxConnections=8
+RemoveOnStop=yes
+[Install]
+WantedBy=sockets.target

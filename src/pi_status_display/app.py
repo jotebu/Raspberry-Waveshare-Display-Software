@@ -10,7 +10,7 @@ from typing import List, Optional
 
 from .config import load_config
 from .display import ST7789V2Display
-from .render import render_status
+from .layout import draw_panel
 from .status import collect
 
 LOG = logging.getLogger("pi-status-display")
@@ -34,8 +34,12 @@ def run(argv: Optional[List[str]] = None) -> int:
         LOG.error("%s", exc)
         return 2
 
+    def frame():
+        return draw_panel(config.host_label, collect(config.services, config.show_cpu_ram),
+                          {'tiles': config.tiles, 'username': config.username})
+
     if args.preview:
-        image = render_status(config.host_label, collect(config.services, config.show_cpu_ram))
+        image = frame()
         target = Path(args.preview)
         target.parent.mkdir(parents=True, exist_ok=True)
         image.save(target)
@@ -54,16 +58,16 @@ def run(argv: Optional[List[str]] = None) -> int:
             while not stopping:
                 started = time.monotonic()
                 try:
-                    display.show(render_status(
-                        config.host_label, collect(config.services, config.show_cpu_ram)
-                    ))
+                    display.show(frame())
                 except Exception:
                     LOG.exception("Aktualisierung fehlgeschlagen; nächster Versuch folgt")
                 if args.once:
                     break
                 remaining = config.refresh_seconds - (time.monotonic() - started)
                 if remaining > 0:
-                    time.sleep(remaining)
+                    while remaining > 0 and not stopping:
+                        time.sleep(min(remaining, 0.2))
+                        remaining = config.refresh_seconds - (time.monotonic() - started)
     except Exception:
         LOG.exception("Display konnte nicht gestartet werden")
         return 1

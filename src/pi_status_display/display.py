@@ -21,26 +21,43 @@ class ST7789V2Display:
     def __init__(self, config: DisplayConfig):
         try:
             import spidev
-            from gpiozero import DigitalOutputDevice, PWMOutputDevice
+            if config.gpio_chip is None:
+                from gpiozero import DigitalOutputDevice, PWMOutputDevice
+            else:
+                import lgpio
         except ImportError as exc:
             raise RuntimeError("SPI/GPIO-Bibliotheken fehlen; bitte Installation ausführen") from exc
 
         self.config = config
         (self.madctl, self.width, self.height,
          self.x_offset, self.y_offset) = self.orientations[config.rotation]
-        self.dc = DigitalOutputDevice(config.dc_gpio, initial_value=False)
-        self.reset = DigitalOutputDevice(config.reset_gpio, initial_value=True)
-        self.backlight = PWMOutputDevice(config.backlight_gpio, frequency=1000, initial_value=0)
+        self.chip = None
+        if config.gpio_chip is None:
+            self.dc = DigitalOutputDevice(config.dc_gpio, initial_value=False)
+            self.reset = DigitalOutputDevice(config.reset_gpio, initial_value=True)
+            self.backlight = PWMOutputDevice(config.backlight_gpio, frequency=1000, initial_value=0)
+        else:
+            self.chip = lgpio.gpiochip_open(config.gpio_chip)
+            self.gpio = lgpio
+            self.config = config
+            for line, level in [(config.dc_gpio, 0), (config.reset_gpio, 1), (config.backlight_gpio, 0)]:
+                lgpio.gpio_claim_output(self.chip, line, level)
         self.spi = spidev.SpiDev()
         self.spi.open(config.spi_bus, config.spi_device)
         self.spi.max_speed_hz = config.spi_hz
         self.spi.mode = 0
         self.spi.no_cs = False
         self._initialize()
-        self.backlight.value = config.brightness
+        if self.chip is None:
+            self.backlight.value = config.brightness
+        else:
+            self.gpio.tx_pwm(self.chip, config.backlight_gpio, 1000, 100 * config.brightness)
 
     def _write(self, data: Iterable[int], is_data: bool) -> None:
-        self.dc.value = is_data
+        if self.chip is None:
+            self.dc.value = is_data
+        else:
+            self.gpio.gpio_write(self.chip, self.config.dc_gpio, int(is_data))
         payload = list(data)
         for start in range(0, len(payload), 4096):
             self.spi.writebytes2(payload[start:start + 4096])
@@ -51,8 +68,12 @@ class ST7789V2Display:
             self._write(data, True)
 
     def _initialize(self) -> None:
-        self.reset.off(); time.sleep(0.01)
-        self.reset.on(); time.sleep(0.12)
+        for level, delay in [(0, 0.01), (1, 0.12)]:
+            if self.chip is None:
+                self.reset.value = level
+            else:
+                self.gpio.gpio_write(self.chip, self.config.reset_gpio, level)
+            time.sleep(delay)
         self._command(0x11); time.sleep(0.12)  # sleep out
         self._command(0x36, self.madctl)
         self._command(0x3A, 0x05)              # RGB565
@@ -89,6 +110,13 @@ class ST7789V2Display:
         self._write(pixels, True)
 
     def close(self) -> None:
+        if self.chip is not None:
+            try:
+                self.gpio.gpio_write(self.chip, self.config.backlight_gpio, 0)
+                self.spi.close()
+            finally:
+                self.gpio.gpiochip_close(self.chip)
+            return
         try:
             self.backlight.off()
             self.spi.close()

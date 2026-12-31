@@ -1,0 +1,18 @@
+# Arvelaro pi-status-display
+[Unit]
+Description=Arvelaro Display-Dashboard
+Requires=pi-status-control.socket
+After=network.target pi-status-control.socket
+[Service]
+DynamicUser=yes
+SupplementaryGroups=pi-status-control
+EnvironmentFile=-/etc/default/pi-status-display
+ExecStart=/opt/pi-status-display/central-venv/bin/python -I -m pi_status_display.dashboard
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+PrivateTmp=yes
+Restart=on-failure
+[Install]
+WantedBy=multi-user.target
